@@ -1,3 +1,5 @@
+import Link from 'next/link'
+
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
@@ -13,7 +15,9 @@ export default function Home() {
           <p className="text-muted-foreground">
             Welcome to the Loan Worksheet app. Start creating and comparing mortgage quotes.
           </p>
-          <Button>Get Started</Button>
+          <Button asChild>
+            <Link href="/quotes/new">Get Started</Link>
+          </Button>
         </CardContent>
       </Card>
     </div>
