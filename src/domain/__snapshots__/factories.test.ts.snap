@@ -1,0 +1,92 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Factory snapshots > createDefaultClosingCostFees produces consistent structure 1`] = `
+[
+  {
+    "amount": 0,
+    "category": "closingCosts",
+    "editable": true,
+    "label": "Origination Fee",
+  },
+  {
+    "amount": 500,
+    "category": "closingCosts",
+    "editable": true,
+    "label": "Appraisal Fee",
+  },
+  {
+    "amount": 50,
+    "category": "closingCosts",
+    "editable": true,
+    "label": "Credit Report",
+  },
+  {
+    "amount": 0,
+    "category": "closingCosts",
+    "editable": true,
+    "label": "Title Insurance",
+  },
+  {
+    "amount": 150,
+    "category": "closingCosts",
+    "editable": true,
+    "label": "Recording Fees",
+  },
+]
+`;
+
+exports[`Factory snapshots > createDefaultLOProfile produces consistent structure 1`] = `
+{
+  "name": "",
+  "nmls": "",
+  "officeAddress": "",
+  "phone": "",
+  "photoUrl": undefined,
+  "website": undefined,
+}
+`;
+
+exports[`Factory snapshots > createDefaultPrepaidFees produces consistent structure 1`] = `
+[
+  {
+    "amount": 0,
+    "category": "prepaids",
+    "editable": true,
+    "label": "Property Taxes (6 months)",
+  },
+  {
+    "amount": 0,
+    "category": "prepaids",
+    "editable": true,
+    "label": "Homeowners Insurance (12 months)",
+  },
+  {
+    "amount": 0,
+    "category": "prepaids",
+    "editable": true,
+    "label": "Prepaid Interest",
+  },
+]
+`;
+
+exports[`Factory snapshots > createDefaultQuote produces consistent structure 1`] = `
+{
+  "apr": 0.067,
+  "buydown": "none",
+  "debtPayoff": undefined,
+  "downPayment": 80000,
+  "fees": [],
+  "fixed": true,
+  "hoaMonthly": undefined,
+  "loanAmount": 320000,
+  "name": "Quote A",
+  "overrideLoanAmount": false,
+  "pointsPct": 0,
+  "program": "conventional",
+  "rate": 0.065,
+  "salesPrice": 400000,
+  "sellerConcessions": undefined,
+  "termYears": 30,
+  "transactionType": "purchase",
+}
+`;
