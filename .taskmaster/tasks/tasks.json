@@ -1,0 +1,281 @@
+{
+  "master": {
+    "tasks": [
+      {
+        "id": "1",
+        "title": "Project scaffolding: Next.js + TypeScript + Tailwind + shadcn/ui + testing toolchain",
+        "description": "Initialize the repository with Next.js App Router, TypeScript, TailwindCSS, shadcn/ui, ESLint/Prettier, Vitest, React Testing Library, and Playwright for E2E. Add basic CI scripts and npm scripts.",
+        "details": "- Use Next.js 14 App Router.\n- Commands:\n  - npx create-next-app@latest loan-worksheet --ts --eslint --tailwind --app --src-dir --use-npm\n  - cd loan-worksheet\n  - npx shadcn-ui@latest init -d\n  - npx shadcn-ui@latest add button input card table badge alert dialog form select textarea switch tooltip sheet\n  - npm i zod react-hook-form @hookform/resolvers lucide-react\n  - npm i -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom\n  - npx playwright install --with-deps\n  - npm i -D @playwright/test\n- Configure Tailwind with shadcn preset (tailwind.config.ts) and CSS variables for theming.\n- Setup ESLint with next/core-web-vitals, import/order, typescript-eslint; Prettier.\n- Add scripts:\n  - dev, build, start, lint, typecheck, test:unit (vitest), test:e2e (playwright), format.\n- Add .github/workflows/ci.yml to run lint, typecheck, unit, and e2e.\n- Create initial app/(routes)/page.tsx placeholder and globals.css including Tailwind directives.",
+        "testStrategy": "- Run npm run lint and ensure no errors.\n- Add a sample component and a vitest snapshot to ensure testing configured.\n- Run npx playwright test against a trivial page.\n- Verify shadcn components render in a sample page.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": [],
+        "updatedAt": "2026-02-02T14:55:33.620Z"
+      },
+      {
+        "id": "2",
+        "title": "Domain models and validation schemas",
+        "description": "Define strongly typed, extensible data models and Zod schemas for quotes, fees, programs, and LO profile.",
+        "details": "- Create src/domain/types.ts with:\n  - TransactionType = 'purchase' | 'refinance' | 'cashOutRefi'\n  - LoanProgram = 'conventional' | 'fha' | 'va' | 'usda' | { kind:'special'; code:string }\n  - TermYears: number; Rate: number (as decimal e.g., 0.065);\n  - BuydownType = 'none' | '1-0' | '1-1' | '2-1' | '3-2-1'\n  - FeeCategory = 'closingCosts' | 'prepaids' | 'attorney' | 'other'\n  - FeeLine { id:string; label:string; amount:number; category:FeeCategory; editable?:boolean }\n  - SellerConcessions { requested:number }\n  - Quote { id:string; name:'Quote A'|'Quote B'; transactionType; program; termYears; fixed:boolean; rate:number; apr:number; salesPrice?:number; downPayment?:number; loanAmount:number; overrideLoanAmount?:boolean; pointsPct?:number; buydown: BuydownType; hoaMonthly?:number; debtPayoff?:number; fees:FeeLine[]; sellerConcessions?:SellerConcessions }\n  - ComparisonScenario { id:string; title?:string; quoteA:Quote; quoteB:Quote; createdByLOId:string; customerEmail?:string }\n  - LOProfile { id:string; name:string; phone:string; website?:string; nmls:string; officeAddress:string; photoUrl?:string }\n- Add Zod schemas in src/domain/schemas.ts mirroring types with min/max bounds:\n  - rate 0..0.25, apr 0..0.30, termYears in {10,15,20,25,30}, amounts >=0.\n  - Conditional: salesPrice required for purchase; downPayment allowed for purchase; debtPayoff allowed for refi.\n- Provide default factories in src/domain/factories.ts for new Quote A/B with sensible defaults and empty fees array.",
+        "testStrategy": "- Unit test Zod schemas with valid/invalid samples.\n- Ensure overrideLoanAmount toggles validation for derived vs override.\n- Snapshot test default factories to ensure fields populated and typed.",
+        "priority": "high",
+        "dependencies": [
+          "1"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "3",
+        "title": "Core finance utilities (P&I, APR approx, PITI, amortization)",
+        "description": "Implement pure, tested functions for mortgage math used across the app.",
+        "details": "- Create src/finance/core.ts:\n  - monthlyPayment(principal:number, annualRate:number, termMonths:number):number\n    pseudo:\n    r = annualRate/12; n = termMonths; if r==0 return principal/n; pmt = principal*r/(1-(1+r)^(-n))\n  - amortizationSchedule(principal, annualRate, termMonths): AmortRow[] (optionally limited to first 60 for perf)\n  - approximateAPR(noteRate:number, fees:number, termMonths:number, loanAmount:number):number\n    - Use iterative approach (Newton-Raphson) on IRR of cash flows: at t0, +loanAmount - fees; subsequent -pmt each month.\n  - piti({pAndI, monthlyTax, monthlyInsurance, hoaMonthly}): total\n  - ltv(loanAmount, salesPrice):number\n  - pointsCost(loanAmount, pointsPct): loanAmount*pointsPct\n- Use number-safe helpers (avoid floating errors) with toCents/ fromCents where needed.\n- Export types for AmortRow {month, interest, principal, balance}",
+        "testStrategy": "- Unit tests comparing known cases (e.g., $400k, 30yr, 6.5% -> pmt ≈ 2528.27 P&I).\n- Validate APR monotonicity with fees.\n- Edge tests for zero rate, short term, rounding to cents.",
+        "priority": "high",
+        "dependencies": [
+          "2"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "4",
+        "title": "Temporary buydown schedule engine",
+        "description": "Implement buydown schedule and subsidy cost computation for 1-0, 1-1, 2-1, 3-2-1.",
+        "details": "- src/finance/buydown.ts\n- computeBuydownSchedule({baseRate, buydownType, termMonths, principal}) -> { phases: {startMonth,endMonth, effectiveRate, payment}[], totalSubsidy:number }\n- Rules:\n  - '1-0': year1 rate=baseRate-0.01; years2+ baseRate\n  - '1-1': year1 baseRate-0.01; year2 baseRate-0.01; years3+ baseRate\n  - '2-1': year1 baseRate-0.02; year2 baseRate-0.01; years3+ baseRate\n  - '3-2-1': year1 -0.03; year2 -0.02; year3 -0.01; years4+ baseRate\n- Use core.monthlyPayment for payment per phase.\n- totalSubsidy = sum over months (payment_at_base - payment_at_effective) respecting remaining balance if needed (simple illustration can assume fixed principal for payment calc for MVP; document).\n- Provide function effectiveMonthlyPaymentByMonth(m) for visualization.",
+        "testStrategy": "- Unit tests for each buydown type producing correct phase count and rate offsets.\n- Validate totalSubsidy positive and increases with deeper buydowns.\n- Cross-check first-year payment matches monthlyPayment with reduced rate.",
+        "priority": "high",
+        "dependencies": [
+          "3"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "5",
+        "title": "Fee modeling and cash-to-close calculator",
+        "description": "Compute itemized totals for closing costs, prepaids, attorney, other; derive cash-to-close for purchase/refi.",
+        "details": "- src/finance/fees.ts\n- inputs: Quote, salesPrice, downPayment, pointsPct, buydownSubsidy (if paid upfront), sellerConcessions.\n- outputs: { totalsByCategory, pointsCost, prepaidsTotal, closingCostsTotal, cashToClose }\n- Purchase cashToClose formula (MVP baseline):\n  loanAmount = override ? loanAmount : salesPrice - downPayment\n  cashToClose = downPayment + closingCostsTotal + prepaidsTotal + pointsCost + buydownSubsidy - min(sellerConcessions, sellerMax)\n- Refi baseline:\n  newLoanAmount = override ? loanAmount : payoff + costs - cashFromBorrower\n  cashToClose = max(0, closingCostsTotal + prepaidsTotal + pointsCost + buydownSubsidy - credits)\n- Implement categorization helpers and sum utilities; ensure cents rounding.",
+        "testStrategy": "- Unit test purchase scenario vs hand-calculated spreadsheet.\n- Verify pointsCost matches percentage.\n- Ensure sellerConcessions do not reduce below $0.\n- Edge: zero down, no fees; refinance with debtPayoff.",
+        "priority": "high",
+        "dependencies": [
+          "2",
+          "3",
+          "4"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "6",
+        "title": "Seller concessions rule engine and warnings",
+        "description": "Compute maximum seller-paid concessions per program/LTV and emit warnings when exceeded.",
+        "details": "- src/rules/sellerConcessions.ts\n- Rules table (MVP):\n  - Conventional primary/second home: LTV>90% => 3%; 75%<LTV<=90% => 6%; LTV<=75% => 9%.\n  - Conventional investment: 2%.\n  - FHA: 6%.\n  - USDA: 6%.\n  - VA: Concessions up to 4% (seller-paid debt, buydowns, etc.) PLUS reasonable discount points and customary closing costs (do not count toward 4%). For MVP, cap concessions to 4% of sales price for special items; implement conservative cap of 4% overall and flag as “VA special handling”.\n- computeMax(quote):number using salesPrice and LTV; default to conservative if data missing.\n- validateSellerPays(quote): {maxAllowed:number, exceeds:boolean, overage:number, messages:string[]}\n- Integration hooks to UI to show highlight/warning.",
+        "testStrategy": "- Unit tests across programs and LTV bands.\n- Verify warning triggers and message content.\n- Boundary tests at 75%, 90%, and program switches.",
+        "priority": "high",
+        "dependencies": [
+          "2",
+          "3",
+          "5"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "7",
+        "title": "Validation and deterministic warning system",
+        "description": "Centralize Zod validation + domain warnings (seller pay, inconsistent overrides) producing a deterministic result object.",
+        "details": "- src/validation/index.ts\n- validateQuote(quote): { issues: {path:string; code:string; message:string}[], warnings: string[] }\n- Compose: Zod schema parse, sellerConcessions.validate, APR present beside rate, overrideLoanAmount recalc check.\n- Deterministic order: sort warnings by code; no randomness; stable formatting.\n- Provide useValidation hook returning {issues,warnings,isValid}.",
+        "testStrategy": "- Unit tests to ensure same input yields same ordered warnings.\n- Simulate exceeding seller pays and ensure exact message string.\n- Verify invalid combinations (e.g., purchase without salesPrice) flagged.",
+        "priority": "high",
+        "dependencies": [
+          "2",
+          "5",
+          "6"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "8",
+        "title": "Comparison page layout and state (Quote A/B)",
+        "description": "Build the two-column layout with sticky headers and forms for Quote A and Quote B using shadcn/ui and react-hook-form.",
+        "details": "- Route: app/quotes/new/page.tsx (and /[id] for existing later).\n- Two Card columns labeled Quote A and Quote B.\n- Prominent Rate and APR in header; Badge components for best payment/cash-to-close placeholders.\n- Form fields per PRD: transaction type, program, term, fixed (default true), rate, apr, sales price, down payment, loan amount (derived with override switch), points, buydown select, HOA, debt payoff.\n- Derived loan amount recalculates on salesPrice/downPayment unless override toggled.\n- Store state with RHF Controller. Use ZodResolver from schemas.\n- Autosave placeholder callback (to be wired in Task 14).",
+        "testStrategy": "- React Testing Library checks: fields render, show required/optional based on transaction type.\n- Derived loan amount updates when salesPrice/downPayment change.\n- Snapshot for layout at desktop/mobile widths.",
+        "priority": "high",
+        "dependencies": [
+          "1",
+          "2",
+          "7"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "9",
+        "title": "Fee breakdown UI (itemization editor)",
+        "description": "Implement editable fee tables grouped by category with totals, add/remove custom lines, and computed totals.",
+        "details": "- Component: <FeeEditor quote={...} onChange={...} />\n- Grouped sections: Closing Costs, Prepaids (tax/ins), Attorney, Other.\n- Each row: label, amount, delete; Add row button.\n- Show category totals and grand total; tie into fees.ts for totals.\n- Ensure accessibility: table semantics, currency inputs with masking (e.g., react-number-format or custom simple mask).\n- Keep deterministic order (default items first, then custom by insertion).",
+        "testStrategy": "- Unit test totals update when editing rows.\n- E2E: add/remove fee line and verify grand total.\n- A11y check with testing-library axe if available.",
+        "priority": "high",
+        "dependencies": [
+          "8",
+          "5"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "10",
+        "title": "Payment and buydown illustration UI",
+        "description": "Display P&I and PITI, and buydown schedule per quote including effective rate/payment per phase.",
+        "details": "- Component: <PaymentCard quote={...} />\n- Show: Monthly P&I, estimated PITI (incl. HOA), and table: Year/Months, Effective Rate, Payment.\n- Use buydown engine to generate phases; if buydown='none', show base payment row.\n- Currency and percent formatting utilities.\n- Add subtle info tooltips explaining assumptions.",
+        "testStrategy": "- Unit test computed values match finance utils.\n- E2E: Toggle buydown types and see schedule rows change.\n- Visual regression snapshot for the table rendering.",
+        "priority": "high",
+        "dependencies": [
+          "8",
+          "4",
+          "5",
+          "3"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "11",
+        "title": "Scenario comparison badges and break-even analysis",
+        "description": "Compute and render badges for better payment/cash-to-close and provide plain language tradeoff with break-even time.",
+        "details": "- src/analysis/compare.ts\n- betterPayment = min(PITI_A, PITI_B); betterCashToClose = min(cashToClose_A, cashToClose_B)\n- breakEvenMonths for higher upfront vs lower payment:\n  pseudo:\n  diffUpfront = cashToClose_hi - cashToClose_lo\n  monthlySavings = PITI_hi - PITI_lo\n  if monthlySavings<=0 -> null (no breakeven)\n  months = ceil(diffUpfront / monthlySavings)\n- Generate explanation string:\n  \"Quote X has $Y lower upfront but $Z higher monthly payment. Break-even in N months...\"\n- UI: badges on headers; analysis section at bottom with text paragraphs.",
+        "testStrategy": "- Unit tests for break-even calculation including non-breakeven cases.\n- E2E: swap rates/fees to flip badges and verify text updates.\n- Verify currency rounding and pluralization.",
+        "priority": "high",
+        "dependencies": [
+          "10",
+          "5",
+          "7"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "12",
+        "title": "Loan Officer profile block",
+        "description": "Create LO profile component and settings form with photo, name, phone, website, NMLS, address.",
+        "details": "- Component: <LOProfileCard profile={...} compact /> used on comparison page sidebar/footer.\n- Settings route: app/settings/profile/page.tsx to edit profile.\n- Image upload MVP: accept URL input; future task may integrate storage.\n- Validate phone format and required NMLS.\n- Persist via Task 14 once available; temporarily keep in local state for dev.",
+        "testStrategy": "- Unit tests for formatting and required fields.\n- Manual test rendering on comparison page.\n- E2E: Update settings and see profile reflected (after Task 14 integration).",
+        "priority": "medium",
+        "dependencies": [
+          "1",
+          "2"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "13",
+        "title": "Database and ORM setup (Prisma + Postgres)",
+        "description": "Introduce persistence with Prisma schema and migrations for LOs, scenarios, quotes, fees, share links, analytics.",
+        "details": "- Install: npm i prisma @prisma/client\n- Choose Postgres; for dev allow SQLite via env switch.\n- prisma/schema.prisma:\n  model LOProfile { id String @id @default(cuid()); email String @unique; name String; phone String; website String?; nmls String; officeAddress String; photoUrl String?; createdAt DateTime @default(now()) }\n  model Scenario { id String @id @default(cuid()); title String?; createdById String; customerEmail String?; quoteAId String @unique; quoteBId String @unique; createdAt DateTime @default(now()); updatedAt DateTime @updatedAt }\n  model Quote { id String @id @default(cuid()); name String; transactionType String; program String; termYears Int; fixed Boolean; rate Float; apr Float; salesPrice Float?; downPayment Float?; loanAmount Float; overrideLoanAmount Boolean?; pointsPct Float?; buydown String; hoaMonthly Float?; debtPayoff Float?; scenarioId String?; fees FeeLine[] }\n  model FeeLine { id String @id @default(cuid()); quoteId String; label String; amount Int; // store cents\n    category String }\n  model ShareLink { id String @id @default(cuid()); scenarioId String; recipientEmail String; tokenHash String; expiresAt DateTime; createdAt DateTime @default(now()); usedAt DateTime?; disabled Boolean @default(false) }\n  model AnalyticsEvent { id String @id @default(cuid()); scenarioId String; type String; ip String?; userAgent String?; createdAt DateTime @default(now()); metadata Json? }\n- Run npx prisma migrate dev -n init\n- Create src/server/db.ts to instantiate PrismaClient singleton.\n- Add env variables: DATABASE_URL.",
+        "testStrategy": "- Prisma migrate on CI using SQLite to ensure schema validity.\n- Seed minimal data and query with a script.\n- Unit test db layer with in-memory SQLite if feasible.",
+        "priority": "high",
+        "dependencies": [
+          "1",
+          "2"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "14",
+        "title": "Scenario persistence and server actions",
+        "description": "Wire forms to save/load scenarios, quotes, fees; implement server actions or route handlers to persist.",
+        "details": "- Create src/app/quotes/actions.ts (server actions) or app/api/scenarios route handlers for classic fetch.\n- Functions:\n  - createScenario({title, LO id, customerEmail?, quoteA, quoteB}) -> scenarioId\n  - updateQuote(quoteId, partial)\n  - upsertFees(quoteId, FeeLine[])\n  - getScenario(id) with nested quotes+fees\n- Normalize amounts to cents when saving.\n- Use Zod to validate payloads.\n- Save from comparison page onChange with debounce.\n- Implement optimistic UI and error toasts (shadcn toast).",
+        "testStrategy": "- Unit tests of actions with a test DB.\n- E2E: Create new scenario; refresh and verify data persists.\n- Race-condition test: rapid edits do not corrupt data (last-write-wins or versioning via updatedAt).",
+        "priority": "high",
+        "dependencies": [
+          "8",
+          "9",
+          "13",
+          "2",
+          "5"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "15",
+        "title": "Secure share link generation and token verification",
+        "description": "Provide expiring, recipient-bound share links using signed tokens; store link metadata.",
+        "details": "- Install jose for JWT: npm i jose\n- POST /api/share-links: input {scenarioId, recipientEmail, expiresInHours}\n  - Create random tokenId; payload {sid:scenarioId, rid:recipientEmail, jti:tokenId, exp}\n  - Sign with HS256 using env SHARE_SECRET.\n  - Store ShareLink {scenarioId, recipientEmail, tokenHash=sha256(token), expiresAt}\n  - Return public URL: /view/[token]\n- Verification util src/security/verifyShareToken.ts:\n  - verify signature and exp\n  - lookup tokenHash in DB; ensure not disabled/expired/used if one-time option enabled (MVP allow multi-use until expiry)\n- Middleware on /view/:token to parse and attach scenario to request context.\n- Optionally add shortcode /s/:id with server-generated token redirect for LO quick copy.",
+        "testStrategy": "- Unit tests: token roundtrip, tampered token rejected.\n- Expiry handling tests.\n- Security: ensure token never logged in full; only hash stored.\n- E2E: Generate link, open in new browser and access scenario view.",
+        "priority": "high",
+        "dependencies": [
+          "13",
+          "14",
+          "2",
+          "7"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "16",
+        "title": "Customer view-only page with access control and logging",
+        "description": "Build read-only rendering of comparison with LO profile, enforcing token access and capturing view analytics.",
+        "details": "- Route: app/view/[token]/page.tsx (server component + client islands for charts if needed).\n- On load: verify token (Task 15), fetch scenario and related data (Task 14), render same components but in read-only mode: disable inputs, hide internal-only warnings if needed.\n- Banner: \"Secure Customer View\".\n- Log AnalyticsEvent on server with type='view', timestamp, IP, UA, scenarioId.\n- Prevent search indexing via robots meta.\n- Only intended recipient access: basic check by token recipientEmail; for MVP no additional challenge, but disallow editing and dataset restricted to scenario only.",
+        "testStrategy": "- E2E: Open with valid token renders; invalid/expired shows 403 page.\n- Confirm inputs are disabled and no mutations occur.\n- Analytics row created after view (DB assertion).",
+        "priority": "high",
+        "dependencies": [
+          "10",
+          "11",
+          "12",
+          "15",
+          "14"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "17",
+        "title": "Analytics alerting to LO on customer view",
+        "description": "Notify the LO when the customer views the shared quote; include timestamp and basic metadata.",
+        "details": "- Choose email service: Resend (npm i resend) or SMTP via Nodemailer. Use env RESEND_API_KEY if Resend.\n- On AnalyticsEvent creation for 'view', trigger notification:\n  - Find LO by scenario.createdById\n  - Send email: subject \"Your customer viewed the quote\", body includes scenario title, time, approximate location (if using IP geolocation later; MVP omit geolocation), and link to open scenario.\n- Debounce to avoid spamming: only one email per hour per scenario.\n- Store a small throttle state in DB (e.g., lastNotifiedAt in Scenario or separate table).",
+        "testStrategy": "- Unit test throttling logic.\n- Integration test with mocked email provider.\n- Manual end-to-end: view link -> receive email.",
+        "priority": "medium",
+        "dependencies": [
+          "13",
+          "16"
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": "18",
+        "title": "PDF export matching on-screen view",
+        "description": "Generate a professional PDF that mirrors the on-screen comparison, accessible to LO and customer.",
+        "details": "- Approach: server-side print-to-PDF using Playwright Chromium for pixel-faithful rendering.\n- Route: app/api/pdf/route.ts (POST/GET) -> input {scenarioId} (or token for customer). AuthZ: LO must own scenario, or valid customer token.\n- Implementation steps:\n  - Server navigates to an internal print route /print/[id] that renders the comparison in print layout (no inputs, print CSS).\n  - await page.emulateMedia({ media: 'print' }); page.pdf({ format:'Letter', printBackground:true, margin: ... })\n  - Return application/pdf stream.\n- Create /print/[id]/page.tsx which reuses read-only components with print CSS (Tailwind @media print classes).\n- Ensure fonts embedded and high-DPI logo/photo images.\n- Add a \"Download PDF\" button on LO and customer views calling the API.\n- Consider serverful deployment target for Playwright (Vercel supports via vercel build + @playwright/test in function with chromium provided).",
+        "testStrategy": "- Unit: render /print page without crashing.\n- E2E: Generate PDF and compare file size > 0 and contains expected text via PDF text extraction.\n- Visual check: manual review for layout parity.\n- Print CSS snapshot in Playwright.",
+        "priority": "high",
+        "dependencies": [
+          "10",
+          "11",
+          "12",
+          "14",
+          "16",
+          "1"
+        ],
+        "status": "pending",
+        "subtasks": []
+      }
+    ],
+    "metadata": {
+      "version": "1.0.0",
+      "lastModified": "2026-02-02T14:55:33.620Z",
+      "taskCount": 18,
+      "completedCount": 1,
+      "tags": [
+        "master"
+      ]
+    }
+  }
+}
