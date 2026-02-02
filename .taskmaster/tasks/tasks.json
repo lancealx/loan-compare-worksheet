@@ -67,8 +67,9 @@
           "3",
           "4"
         ],
-        "status": "pending",
-        "subtasks": []
+        "status": "done",
+        "subtasks": [],
+        "updatedAt": "2026-02-02T15:21:22.133Z"
       },
       {
         "id": "6",
@@ -82,8 +83,9 @@
           "3",
           "5"
         ],
-        "status": "pending",
-        "subtasks": []
+        "status": "done",
+        "subtasks": [],
+        "updatedAt": "2026-02-02T15:25:51.563Z"
       },
       {
         "id": "7",
@@ -274,9 +276,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-02-02T15:17:11.651Z",
+      "lastModified": "2026-02-02T15:25:51.563Z",
       "taskCount": 18,
-      "completedCount": 5,
+      "completedCount": 7,
       "tags": [
         "master"
       ]
