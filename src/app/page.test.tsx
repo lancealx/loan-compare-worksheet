@@ -13,8 +13,8 @@ describe('Home Page', () => {
     expect(screen.getByText(/compare mortgage quotes/i)).toBeInTheDocument()
   })
 
-  it('renders the get started button', () => {
+  it('renders the get started link', () => {
     render(<Home />)
-    expect(screen.getByRole('button', { name: /get started/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /get started/i })).toBeInTheDocument()
   })
 })
