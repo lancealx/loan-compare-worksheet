@@ -1,0 +1,117 @@
+// Prisma schema for loan worksheet application
+// Supports SQLite for development and Postgres for production
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// Loan Officer profile
+model LOProfile {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  phone         String
+  website       String?
+  nmls          String
+  officeAddress String
+  photoUrl      String?
+  createdAt     DateTime @default(now())
+
+  // Relation to scenarios created by this LO
+  scenarios Scenario[]
+}
+
+// Comparison scenario containing two quotes
+model Scenario {
+  id            String   @id @default(cuid())
+  title         String?
+  createdById   String
+  customerEmail String?
+  quoteAId      String   @unique
+  quoteBId      String   @unique
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  createdBy       LOProfile        @relation(fields: [createdById], references: [id])
+  quoteA          Quote            @relation("QuoteA", fields: [quoteAId], references: [id])
+  quoteB          Quote            @relation("QuoteB", fields: [quoteBId], references: [id])
+  shareLinks      ShareLink[]
+  analyticsEvents AnalyticsEvent[]
+}
+
+// Quote - core data model for a loan quote
+model Quote {
+  id                 String    @id @default(cuid())
+  name               String // 'Quote A' or 'Quote B'
+  transactionType    String // 'purchase' | 'refinance' | 'cashOutRefi'
+  program            String // Stored as JSON string for special programs
+  termYears          Int
+  fixed              Boolean
+  rate               Float // Decimal rate (e.g., 0.065 for 6.5%)
+  apr                Float // Decimal APR
+  salesPrice         Float?
+  downPayment        Float?
+  loanAmount         Float
+  overrideLoanAmount Boolean?
+  pointsPct          Float?
+  buydown            String // 'none' | '1-0' | '1-1' | '2-1' | '3-2-1'
+  hoaMonthly         Float?
+  debtPayoff         Float?
+  sellerConcessions  Float? // Requested seller concessions amount
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  // Relations
+  fees       FeeLine[]
+  scenarioA  Scenario? @relation("QuoteA")
+  scenarioB  Scenario? @relation("QuoteB")
+}
+
+// Fee line item
+model FeeLine {
+  id       String  @id @default(cuid())
+  quoteId  String
+  label    String
+  amount   Int // Store as cents for precision
+  category String // 'closingCosts' | 'prepaids' | 'attorney' | 'other'
+  editable Boolean @default(true)
+  sortOrder Int     @default(0) // For maintaining deterministic order
+
+  // Relations
+  quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+}
+
+// Secure share link for customer access
+model ShareLink {
+  id             String    @id @default(cuid())
+  scenarioId     String
+  recipientEmail String
+  tokenHash      String    @unique // SHA-256 hash of the token (never store raw token)
+  expiresAt      DateTime
+  createdAt      DateTime  @default(now())
+  usedAt         DateTime?
+  disabled       Boolean   @default(false)
+
+  // Relations
+  scenario Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+}
+
+// Analytics event for tracking customer views
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  scenarioId String
+  type       String // 'view' | 'pdf_download' | etc.
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  metadata   String? // JSON string for flexible metadata
+
+  // Relations
+  scenario Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+}
