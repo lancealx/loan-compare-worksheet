@@ -163,8 +163,9 @@
           "5",
           "7"
         ],
-        "status": "pending",
-        "subtasks": []
+        "status": "done",
+        "subtasks": [],
+        "updatedAt": "2026-02-02T20:46:57.743Z"
       },
       {
         "id": "12",
@@ -177,8 +178,9 @@
           "1",
           "2"
         ],
-        "status": "pending",
-        "subtasks": []
+        "status": "done",
+        "subtasks": [],
+        "updatedAt": "2026-02-02T21:08:52.811Z"
       },
       {
         "id": "13",
@@ -209,8 +211,9 @@
           "2",
           "5"
         ],
-        "status": "pending",
-        "subtasks": []
+        "status": "done",
+        "subtasks": [],
+        "updatedAt": "2026-02-02T20:51:56.607Z"
       },
       {
         "id": "15",
@@ -225,8 +228,9 @@
           "2",
           "7"
         ],
-        "status": "pending",
-        "subtasks": []
+        "status": "done",
+        "subtasks": [],
+        "updatedAt": "2026-02-02T20:58:21.041Z"
       },
       {
         "id": "16",
@@ -280,9 +284,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-02-02T20:39:18.706Z",
+      "lastModified": "2026-02-02T21:08:52.811Z",
       "taskCount": 18,
-      "completedCount": 11,
+      "completedCount": 15,
       "tags": [
         "master"
       ]
