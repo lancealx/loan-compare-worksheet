@@ -12,6 +12,7 @@ import { LOProfileCard } from '@/components/profile/lo-profile-card';
 import { PaymentCard } from '@/components/payments/payment-card';
 import { BreakEvenAnalysis } from '@/components/comparison/break-even-analysis';
 import { ComparisonBadges } from '@/components/comparison/comparison-badge';
+import { DownloadPDFButton } from '@/components/pdf';
 import { QuoteDisplayCard } from './quote-display-card';
 
 interface CustomerViewContentProps {
@@ -21,6 +22,8 @@ interface CustomerViewContentProps {
   loProfile: LOProfile | null;
   /** The recipient email from the share link */
   recipientEmail?: string;
+  /** The share token for PDF download */
+  token?: string;
 }
 
 /**
@@ -37,6 +40,7 @@ export function CustomerViewContent({
   scenario,
   loProfile,
   recipientEmail,
+  token,
 }: CustomerViewContentProps) {
   // Perform comparison analysis
   const analysis = compareQuotes(scenario.quoteA, scenario.quoteB);
@@ -46,14 +50,21 @@ export function CustomerViewContent({
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="mb-2 text-3xl font-bold">
-            {scenario.title || 'Loan Quote Comparison'}
-          </h1>
-          {recipientEmail && (
-            <p className="text-muted-foreground">
-              Prepared for: {recipientEmail}
-            </p>
-          )}
+          <div className="flex items-start justify-between">
+            <div>
+              <h1 className="mb-2 text-3xl font-bold">
+                {scenario.title || 'Loan Quote Comparison'}
+              </h1>
+              {recipientEmail && (
+                <p className="text-muted-foreground">
+                  Prepared for: {recipientEmail}
+                </p>
+              )}
+            </div>
+            {token && (
+              <DownloadPDFButton token={token} variant="outline" />
+            )}
+          </div>
         </div>
 
         {/* LO Profile */}

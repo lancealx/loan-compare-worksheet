@@ -85,6 +85,7 @@ export default async function CustomerViewPage({ params }: PageProps) {
         scenario={scenario}
         loProfile={loProfile}
         recipientEmail={verificationResult.recipientEmail}
+        token={token}
       />
     </div>
   );

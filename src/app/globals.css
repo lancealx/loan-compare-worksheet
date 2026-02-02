@@ -123,3 +123,62 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Print styles */
+@media print {
+  /* Hide non-printable elements */
+  .no-print,
+  button,
+  [role="dialog"],
+  [role="tooltip"] {
+    display: none !important;
+  }
+
+  /* Reset backgrounds and shadows */
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* Ensure backgrounds print */
+  .print-container {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Page settings */
+  @page {
+    size: Letter;
+    margin: 0.5in;
+  }
+
+  /* Prevent page breaks inside important elements */
+  .print-quote {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Ensure proper font rendering */
+  body {
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+
+  /* Force white background */
+  body,
+  .print-container {
+    background: white !important;
+    color: black !important;
+  }
+
+  /* Table styles for print */
+  table {
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border: 1px solid #ddd;
+    padding: 4px 8px;
+  }
+}
