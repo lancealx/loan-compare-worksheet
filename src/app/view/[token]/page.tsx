@@ -16,6 +16,7 @@ import { Shield } from 'lucide-react';
 import { extractTokenFromPath, verifyShareTokenWithDb } from '@/security';
 import { getScenario } from '@/app/quotes/actions';
 import { getProfile } from '@/app/settings/actions';
+import { notifyLOOfView } from '@/notifications';
 import { logAnalyticsEvent } from './actions';
 import { CustomerViewContent } from './customer-view-content';
 
@@ -68,6 +69,12 @@ export default async function CustomerViewPage({ params }: PageProps) {
     type: 'view',
     ip,
     userAgent,
+  });
+
+  // Notify LO of customer view (throttled to max once per hour)
+  // This runs async without blocking the page render
+  notifyLOOfView(scenario.id).catch((error) => {
+    console.error('Failed to send view notification:', error);
   });
 
   return (

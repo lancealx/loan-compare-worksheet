@@ -28,14 +28,15 @@ model LOProfile {
 
 // Comparison scenario containing two quotes
 model Scenario {
-  id            String   @id @default(cuid())
-  title         String?
-  createdById   String
-  customerEmail String?
-  quoteAId      String   @unique
-  quoteBId      String   @unique
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id             String    @id @default(cuid())
+  title          String?
+  createdById    String
+  customerEmail  String?
+  quoteAId       String    @unique
+  quoteBId       String    @unique
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  lastNotifiedAt DateTime? // Throttle email notifications (max one per hour per scenario)
 
   // Relations
   createdBy       LOProfile        @relation(fields: [createdById], references: [id])
